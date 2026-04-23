@@ -1,0 +1,345 @@
+const app = document.getElementById("app");
+const muteToggle = document.getElementById("muteToggle");
+const muteIcon = document.getElementById("muteIcon");
+const bgMusic = document.getElementById("bgMusic");
+
+const SUPPORTED_IMAGE_EXTENSIONS = ["webp", "png", "jpg", "jpeg", "gif", "svg"];
+const imagePathCache = new Map();
+const resolvedAssets = {
+  buttonBg: "assets/images/button-bg-placeholder.png",
+  choiceButtonBg: "assets/images/choice-button-bg-placeholder.png",
+  frame: "assets/images/frame-placeholder.png",
+  muteIcon: "assets/images/mute-placeholder.svg",
+  unmuteIcon: "assets/images/unmute-placeholder.svg",
+  scenario: "assets/images/scenario-placeholder.png",
+  resultImpact: "assets/images/result-impact-placeholder.png",
+  resultProfit: "assets/images/result-profit-placeholder.png"
+};
+
+const STARTING_SAVINGS = 2000;
+
+const dreamItems = [
+  {
+    id: "luxury-watch",
+    name: "luxury watch",
+    article: "a",
+    price: 15000,
+    imageBase: "assets/images/item-luxurywatch-placeholder"
+  },
+  {
+    id: "designer-wardrobe",
+    name: "designer wardrobe",
+    article: "a",
+    price: 50000,
+    imageBase: "assets/images/item-designercollection-placeholder"
+  },
+  {
+    id: "sports-car",
+    name: "sports car",
+    article: "a",
+    price: 120000,
+    imageBase: "assets/images/item-supercar-placeholder"
+  },
+  {
+    id: "supercar",
+    name: "supercar",
+    article: "a",
+    price: 350000,
+    imageBase: "assets/images/item-hypercar-placeholder"
+  },
+  {
+    id: "penthouse",
+    name: "penthouse",
+    article: "a",
+    price: 950000,
+    imageBase: "assets/images/item-penthouse-placeholder"
+  },
+  {
+    id: "mansion",
+    name: "mansion",
+    article: "a",
+    price: 2500000,
+    imageBase: "assets/images/item-mansion-placeholder"
+  },
+  {
+    id: "yacht",
+    name: "yacht",
+    article: "a",
+    price: 6000000,
+    imageBase: "assets/images/item-yacht-placeholder"
+  },
+  {
+    id: "helicopter",
+    name: "helicopter",
+    article: "a",
+    price: 8500000,
+    imageBase: "assets/images/item-helicopter-placeholder"
+  },
+  {
+    id: "private-jet",
+    name: "private jet",
+    article: "a",
+    price: 25000000,
+    imageBase: "assets/images/item-privatejet-placeholder"
+  },
+  {
+    id: "private-island",
+    name: "private island",
+    article: "a",
+    price: 80000000,
+    imageBase: "assets/images/item-island-placeholder"
+  }
+];
+
+const scenarios = [
+  {
+    id: "demand-surge",
+    title: "Demand Surge",
+    subtitle: "A large buyer asks for expanded weekly supply.",
+    description: "You can quickly increase stocking density to satisfy volume, or scale up slowly with better space standards.",
+    imageBase: "assets/images/scenario-placeholder",
+    choices: [
+      {
+        text: "Increase stocking density",
+        visibleSavingsLabel: "+$38,000 savings",
+        feedback: "You met demand quickly and kept more savings this round.",
+        effects: { savings: 38000, pollution: 8, animalWelfare: -6, communityHealth: -4 }
+      },
+      {
+        text: "Scale up with more space",
+        visibleSavingsLabel: "+$12,000 savings",
+        feedback: "You expanded more carefully with lower short-term savings.",
+        effects: { savings: 12000, pollution: 2, animalWelfare: 2, communityHealth: 1 }
+      }
+    ]
+  },
+  {
+    id: "feed-costs-rise",
+    title: "Feed Costs Rise",
+    subtitle: "Suppliers raise prices after a poor harvest season.",
+    description: "You can buy lower-cost feed blends, or lock in higher-quality feed despite tighter margins.",
+    imageBase: "assets/images/scenario-placeholder",
+    choices: [
+      {
+        text: "Buy lower-cost feed",
+        visibleSavingsLabel: "+$25,000 savings",
+        feedback: "You reduced costs and protected monthly savings.",
+        effects: { savings: 25000, pollution: 4, animalWelfare: -4, communityHealth: -1 }
+      },
+      {
+        text: "Keep higher-quality feed",
+        visibleSavingsLabel: "+$5,000 savings",
+        feedback: "You accepted lower savings to maintain feed quality.",
+        effects: { savings: 5000, pollution: -1, animalWelfare: 3, communityHealth: 1 }
+      }
+    ]
+  },
+  {
+    id: "waste-lagoon-maintenance",
+    title: "Waste Lagoon Maintenance",
+    subtitle: "Engineers report worn lining in your storage lagoon.",
+    description: "You can patch only urgent sections now, or fully reinforce the system with major upfront cost.",
+    imageBase: "assets/images/scenario-placeholder",
+    choices: [
+      {
+        text: "Patch urgent areas only",
+        visibleSavingsLabel: "+$18,000 savings",
+        feedback: "You deferred major work and kept more cash this month.",
+        effects: { savings: 18000, pollution: 9, animalWelfare: -1, communityHealth: -5 }
+      },
+      {
+        text: "Reinforce the full lagoon",
+        visibleSavingsLabel: "-$22,000 savings",
+        feedback: "You spent heavily now to reduce future risk.",
+        effects: { savings: -22000, pollution: -8, animalWelfare: 1, communityHealth: 4 }
+      }
+    ]
+  },
+  {
+    id: "worker-shortage",
+    title: "Worker Shortage",
+    subtitle: "Several experienced workers leave at once.",
+    description: "You can run short-staffed and speed tasks, or raise wages to recruit and train replacements quickly.",
+    imageBase: "assets/images/scenario-placeholder",
+    choices: [
+      {
+        text: "Run short-staffed",
+        visibleSavingsLabel: "+$20,000 savings",
+        feedback: "Labor costs stayed lower, but pressure increased.",
+        effects: { savings: 20000, pollution: 3, animalWelfare: -5, communityHealth: -3 }
+      },
+      {
+        text: "Raise wages and hire",
+        visibleSavingsLabel: "-$10,000 savings",
+        feedback: "You spent savings to stabilize staffing.",
+        effects: { savings: -10000, pollution: -1, animalWelfare: 3, communityHealth: 5 }
+      }
+    ]
+  },
+  {
+    id: "heat-wave-warning",
+    title: "Heat Wave Warning",
+    subtitle: "Meteorologists warn of extreme temperatures next week.",
+    description: "You can run cooling equipment at full power, or limit cooling to lower electricity costs.",
+    imageBase: "assets/images/scenario-placeholder",
+    choices: [
+      {
+        text: "Limit cooling time",
+        visibleSavingsLabel: "+$16,000 savings",
+        feedback: "Energy costs dropped and savings improved short term.",
+        effects: { savings: 16000, pollution: 2, animalWelfare: -7, communityHealth: -2 }
+      },
+      {
+        text: "Run full cooling protection",
+        visibleSavingsLabel: "-$14,000 savings",
+        feedback: "You spent more to reduce heat stress.",
+        effects: { savings: -14000, pollution: -2, animalWelfare: 5, communityHealth: 1 }
+      }
+    ]
+  },
+  {
+    id: "neighbor-odor-complaints",
+    title: "Neighbor Odor Complaints",
+    subtitle: "Nearby residents submit a new complaint batch.",
+    description: "You can install odor-control upgrades, or delay investment while keeping current operations.",
+    imageBase: "assets/images/scenario-placeholder",
+    choices: [
+      {
+        text: "Delay odor controls",
+        visibleSavingsLabel: "+$14,000 savings",
+        feedback: "You preserved cash but complaints likely continue.",
+        effects: { savings: 14000, pollution: 6, animalWelfare: -1, communityHealth: -6 }
+      },
+      {
+        text: "Install odor controls",
+        visibleSavingsLabel: "-$18,000 savings",
+        feedback: "You invested in mitigation at a short-term cost.",
+        effects: { savings: -18000, pollution: -5, animalWelfare: 1, communityHealth: 6 }
+      }
+    ]
+  },
+  {
+    id: "surprise-inspection",
+    title: "Surprise Regulation Inspection",
+    subtitle: "Inspectors request full compliance records next week.",
+    description: "You can complete fixes before review, or keep costs low and hope only visible issues are checked.",
+    imageBase: "assets/images/scenario-placeholder",
+    choices: [
+      {
+        text: "Fix issues before inspection",
+        visibleSavingsLabel: "-$28,000 savings",
+        feedback: "You spent savings on immediate compliance upgrades.",
+        effects: { savings: -28000, pollution: -8, animalWelfare: 4, communityHealth: 3 }
+      },
+      {
+        text: "Cut corners for now",
+        visibleSavingsLabel: "+$12,000 savings",
+        feedback: "You protected short-term savings this month.",
+        effects: { savings: 12000, pollution: 7, animalWelfare: -5, communityHealth: -4 }
+      }
+    ]
+  },
+  {
+    id: "barn-ventilation",
+    title: "Barn Ventilation Problems",
+    subtitle: "Fans in one barn are failing during high occupancy.",
+    description: "You can replace ventilation equipment now, or run temporary fixes and defer full replacement.",
+    imageBase: "assets/images/scenario-placeholder",
+    choices: [
+      {
+        text: "Use temporary fixes",
+        visibleSavingsLabel: "+$15,000 savings",
+        feedback: "You avoided major spending this round.",
+        effects: { savings: 15000, pollution: 3, animalWelfare: -6, communityHealth: -2 }
+      },
+      {
+        text: "Replace ventilation systems",
+        visibleSavingsLabel: "-$24,000 savings",
+        feedback: "You paid for reliability and healthier conditions.",
+        effects: { savings: -24000, pollution: -2, animalWelfare: 6, communityHealth: 2 }
+      }
+    ]
+  },
+  {
+    id: "water-contamination-risk",
+    title: "Water Contamination Risk",
+    subtitle: "Monitoring shows elevated runoff risk near a creek.",
+    description: "You can install a filtration barrier now, or postpone upgrades until next quarter.",
+    imageBase: "assets/images/scenario-placeholder",
+    choices: [
+      {
+        text: "Postpone filtration upgrades",
+        visibleSavingsLabel: "+$19,000 savings",
+        feedback: "You kept more money this month by delaying work.",
+        effects: { savings: 19000, pollution: 8, animalWelfare: -2, communityHealth: -7 }
+      },
+      {
+        text: "Install filtration barrier",
+        visibleSavingsLabel: "-$20,000 savings",
+        feedback: "You reduced risk but took a direct savings hit.",
+        effects: { savings: -20000, pollution: -7, animalWelfare: 2, communityHealth: 7 }
+      }
+    ]
+  },
+  {
+    id: "heavy-rain-overflow",
+    title: "Heavy Rain Overflow Threat",
+    subtitle: "Forecasts predict intense rainfall over the site.",
+    description: "You can rent extra containment and pumps, or rely on existing capacity to avoid emergency cost.",
+    imageBase: "assets/images/scenario-placeholder",
+    choices: [
+      {
+        text: "Rely on existing capacity",
+        visibleSavingsLabel: "+$17,000 savings",
+        feedback: "You avoided emergency spending before the storm.",
+        effects: { savings: 17000, pollution: 9, animalWelfare: -2, communityHealth: -6 }
+      },
+      {
+        text: "Rent containment and pumps",
+        visibleSavingsLabel: "-$16,000 savings",
+        feedback: "You paid now to limit overflow risk.",
+        effects: { savings: -16000, pollution: -6, animalWelfare: 1, communityHealth: 5 }
+      }
+    ]
+  },
+  {
+    id: "sick-animals",
+    title: "Sick Animals in One Barn",
+    subtitle: "A veterinarian flags a fast-spreading illness cluster.",
+    description: "You can isolate and treat aggressively, or continue production with minimal intervention.",
+    imageBase: "assets/images/scenario-placeholder",
+    choices: [
+      {
+        text: "Minimal intervention",
+        visibleSavingsLabel: "+$22,000 savings",
+        feedback: "You protected output and short-term savings.",
+        effects: { savings: 22000, pollution: 2, animalWelfare: -9, communityHealth: -3 }
+      },
+      {
+        text: "Isolate and treat fully",
+        visibleSavingsLabel: "-$26,000 savings",
+        feedback: "You slowed production and paid for treatment.",
+        effects: { savings: -26000, pollution: -1, animalWelfare: 8, communityHealth: 2 }
+      }
+    ]
+  },
+  {
+    id: "fuel-transport",
+    title: "Rising Fuel and Transport Costs",
+    subtitle: "Distribution costs jump across your route network.",
+    description: "You can switch to longer, cheaper routes with more idling, or pay for cleaner and shorter logistics contracts.",
+    imageBase: "assets/images/scenario-placeholder",
+    choices: [
+      {
+        text: "Take cheaper longer routes",
+        visibleSavingsLabel: "+$21,000 savings",
+        feedback: "You held distribution costs down this cycle.",
+        effects: { savings: 21000, pollution: 5, animalWelfare: -1, communityHealth: -4 }
+      },
+      {
+        text: "Use cleaner logistics contracts",
+        visibleSavingsLabel: "-$12,000 savings",
+        feedback: "You accepted lower savings for cleaner transport.",
+        effects: { savings: -12000, pollution: -4, animalWelfare: 1, communityHealth: 3 }
+      }
+    ]

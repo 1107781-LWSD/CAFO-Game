@@ -1,0 +1,18 @@
+:root {
+  --bg-color: #ffffff;
+  --text-color: #111;
+  --alt-color: #000;
+}
+
+body.inverted-theme {
+  --bg-color: #000000;
+  --text-color: #ffffff;
+  --alt-color: #ffffff;
+}
+
+body {
+  transition: background-color 1.5s ease, color 1.5s ease;
+}
+* {
+  transition: border-color 1.5s ease;
+}

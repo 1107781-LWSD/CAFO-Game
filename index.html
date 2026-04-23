@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAFO Game</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top-bar" aria-label="Top bar">
+    <div class="logo-wrap" aria-label="Site logo">
+      <img src="assets/images/acra-logo.PNG" alt="ACRA logo" class="logo-image">
+    </div>
+    <h1 id="globalGameTitle" class="global-game-title" aria-hidden="true">Be an Animal Farmer!</h1>
+    <p id="globalScenarioLabel" class="global-scenario-label" aria-hidden="true"></p>
+    <button id="muteToggle" class="mute-btn" type="button" aria-label="Mute or unmute sound" aria-pressed="false">
+      <img id="muteIcon" src="assets/images/unmute-placeholder.svg" alt="Unmuted" class="mute-icon">
+    </button>
+    <div id="globalSavingsHud" class="savings-progress-hud" aria-label="Game progress" aria-hidden="true">
+      <div class="hud-metric-row">
+        <p id="savingsProgressPercent" class="savings-progress-percent"></p>
+        <div class="savings-progress-track">
+          <div id="savingsProgressFill" class="savings-progress-fill"></div>
+        </div>
+        <p id="savingsProgressLabel" class="savings-progress-label"></p>
+      </div>
+      <div class="hud-metric-row">
+        <p id="animalWelfarePercent" class="savings-progress-percent"></p>
+        <div class="savings-progress-track">
+          <div id="animalWelfareFill" class="savings-progress-fill"></div>
+        </div>
+      </div>
+      <div class="hud-metric-row">
+        <p id="communityTrustPercent" class="savings-progress-percent"></p>
+        <div class="savings-progress-track">
+          <div id="communityTrustFill" class="savings-progress-fill"></div>
+        </div>
+      </div>
+      <div class="hud-metric-row">
+        <p id="environmentPercent" class="savings-progress-percent"></p>
+        <div class="savings-progress-track">
+          <div id="environmentFill" class="savings-progress-fill"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <audio id="bgMusic" loop preload="auto">
+    <source src="assets/sounds/background-music.mp3" type="audio/mpeg">
+  </audio>
+
+  <main id="app" class="app-root" aria-live="polite"></main>
+
+  <template id="startScreenTemplate">
+    <section class="screen start-screen" aria-label="Start screen">
+      <h1 class="main-title">Be an Animal Farmer!</h1>
+      <p class="subtitle-text">A short choice game about saving for your dream purchase.</p>
+      <button id="startBtn" class="plain-button action-button" type="button">
+        <span>Start</span>
+        <img src="assets/images/arrow.svg" alt="" class="button-arrow" aria-hidden="true">
+      </button>
+    </section>
+  </template>
+
+  <template id="dreamScreenTemplate">
+    <section class="screen dream-screen" aria-label="Dream item selection">
+      <h2 class="screen-title">Choose Your Dream Item</h2>
+      <p class="body-text">Pick one item. Then try to save enough money to buy it.</p>
+      <div id="dreamItemsGrid" class="items-grid"></div>
+    </section>
+  </template>
+
+  <template id="instructionsScreenTemplate">
+    <section class="screen instructions-screen" aria-label="Instructions">
+      <h2 class="screen-title">How To Play</h2>
+      <div id="instructionsPageLines" class="instructions-page-lines"></div>
+      <button id="playBtn" class="plain-button action-button" type="button">
+        <span>Next</span>
+        <img src="assets/images/arrow.svg" alt="" class="button-arrow" aria-hidden="true">
+      </button>
+    </section>
+  </template>
+
+  <template id="gameScreenTemplate">
+    <section class="screen game-screen" aria-label="Gameplay">
+      <div class="frame-wrap scenario-frame">
+        <img id="scenarioImage" src="assets/images/scenario-placeholder.png" alt="Scenario image" class="frame-inner-image">
+      </div>
+
+      <div class="scenario-text-frame">
+        <p id="scenarioDescription" class="body-text scenario-text"></p>
+      </div>
+
+      <div class="choices-wrap">
+        <button id="choiceA" class="choice-button" type="button"></button>
+        <button id="choiceB" class="choice-button" type="button"></button>
+      </div>
+
+      <div class="npc-widget" aria-live="polite" aria-label="NPC companion">
+        <p id="npcDialog" class="npc-dialog"></p>
+        <img id="npcImage" src="assets/images/npc-hi.png" alt="NPC expression" class="npc-image">
+      </div>
+
+      <div class="feedback-banner-wrap">
+        <div id="choiceFeedbackPanel" class="feedback-panel" aria-live="assertive">
+          <p id="choiceFeedback" class="body-text feedback-text"></p>
+          <button id="choiceNextBtn" class="plain-button feedback-next-button" type="button">
+            <span>Next</span>
+            <img src="assets/images/arrow.svg" alt="" class="button-arrow" aria-hidden="true">
+          </button>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <template id="successScreenTemplate">
+    <section class="screen success-screen" aria-label="Success screen">
+      <h2 id="successHeading" class="screen-title"></h2>
+      <div class="frame-wrap item-frame">
+        <img id="successItemImage" alt="Chosen dream item" class="frame-inner-image">
+      </div>
+      <button id="toCostRevealBtn" class="plain-button action-button" type="button">
+        <span>Next</span>
+        <img src="assets/images/arrow.svg" alt="" class="button-arrow" aria-hidden="true">
+      </button>
+    </section>
+  </template>
+
+  <template id="costRevealTemplate">
+    <section class="screen cost-screen" aria-label="Cost reveal">
+      <div class="ending-content">
+        <p id="endingLabel" class="subtitle-text"></p>
+        <h2 id="endingTitle" class="screen-title"></h2>
+        <p id="endingParagraph" class="body-text ending-paragraph"></p>
+        <div class="ending-stats">
+          <div class="ending-stat-row">
+            <div class="ending-stat-row-header">
+              <p class="ending-stat-label">Money Saved</p>
+              <p id="endingMoneyStatPercent" class="ending-stat-percent"></p>
+            </div>
+            <div class="savings-progress-track ending-progress-track">
+              <div id="endingMoneyStatFill" class="savings-progress-fill"></div>
+            </div>
+            <p id="endingMoneyStatValue" class="ending-stat-value"></p>
+          </div>
+          <div class="ending-stat-row">
+            <div class="ending-stat-row-header">
+              <p class="ending-stat-label">Pollution</p>
+              <p id="endingPollutionStatPercent" class="ending-stat-percent"></p>
+            </div>
+            <div class="savings-progress-track ending-progress-track">
+              <div id="endingPollutionStatFill" class="savings-progress-fill"></div>
+            </div>
+          </div>
+          <div class="ending-stat-row">
+            <div class="ending-stat-row-header">
+              <p class="ending-stat-label">Animal Welfare</p>
+              <p id="endingWelfareStatPercent" class="ending-stat-percent"></p>
+            </div>
+            <div class="savings-progress-track ending-progress-track">
+              <div id="endingWelfareStatFill" class="savings-progress-fill"></div>
+            </div>
+          </div>
+          <div class="ending-stat-row">
+            <div class="ending-stat-row-header">
+              <p class="ending-stat-label">Community Health</p>
+              <p id="endingCommunityStatPercent" class="ending-stat-percent"></p>
+            </div>
+            <div class="savings-progress-track ending-progress-track">
+              <div id="endingCommunityStatFill" class="savings-progress-fill"></div>
+            </div>
+          </div>
+        </div>
+        <div class="frame-wrap result-frame">
+          <img src="assets/images/result-impact-placeholder.png" alt="Impact summary image" class="frame-inner-image">
+        </div>
+        <button id="endingReplayBtn" class="plain-button action-button" type="button">
+          <span>Replay</span>
+          <img src="assets/images/arrow.svg" alt="" class="button-arrow" aria-hidden="true">
+        </button>
+      </div>
+    </section>
+  </template>
+
+  <template id="finalSummaryTemplate">
+    <section class="screen final-screen" aria-label="Final summary">
+      <h2 class="screen-title">Final Summary</h2>
+      <div class="frame-wrap result-frame">
+        <img src="assets/images/result-profit-placeholder.png" alt="Profit summary image" class="frame-inner-image">
+      </div>
+      <p id="finalSummaryText" class="body-text"></p>
+      <button id="replayBtn" class="plain-button action-button" type="button">Replay</button>
+    </section>
+  </template>
+
+  <template id="failureTemplate">
+    <section class="screen failure-screen" aria-label="Failure screen">
+      <div class="ending-content">
+        <p id="failureLabel" class="subtitle-text"></p>
+        <h2 id="failureHeading" class="screen-title"></h2>
+        <p id="failureText" class="body-text ending-paragraph"></p>
+        <div class="ending-stats">
+          <div class="ending-stat-row">
+            <div class="ending-stat-row-header">
+              <p class="ending-stat-label">Money Saved</p>
+              <p id="endingMoneyStatPercent" class="ending-stat-percent"></p>
+            </div>
+            <div class="savings-progress-track ending-progress-track">
+              <div id="endingMoneyStatFill" class="savings-progress-fill"></div>
+            </div>
+            <p id="endingMoneyStatValue" class="ending-stat-value"></p>
+          </div>
+          <div class="ending-stat-row">
+            <div class="ending-stat-row-header">
+              <p class="ending-stat-label">Pollution</p>
+              <p id="endingPollutionStatPercent" class="ending-stat-percent"></p>
+            </div>
+            <div class="savings-progress-track ending-progress-track">
+              <div id="endingPollutionStatFill" class="savings-progress-fill"></div>
+            </div>
+          </div>
+          <div class="ending-stat-row">
+            <div class="ending-stat-row-header">
+              <p class="ending-stat-label">Animal Welfare</p>
+              <p id="endingWelfareStatPercent" class="ending-stat-percent"></p>
+            </div>
+            <div class="savings-progress-track ending-progress-track">
+              <div id="endingWelfareStatFill" class="savings-progress-fill"></div>
+            </div>
+          </div>
+          <div class="ending-stat-row">
+            <div class="ending-stat-row-header">
+              <p class="ending-stat-label">Community Health</p>
+              <p id="endingCommunityStatPercent" class="ending-stat-percent"></p>
+            </div>
+            <div class="savings-progress-track ending-progress-track">
+              <div id="endingCommunityStatFill" class="savings-progress-fill"></div>
+            </div>
+          </div>
+        </div>
+        <div class="frame-wrap result-frame">
+          <img src="assets/images/end-broke.png" alt="Ending image" class="frame-inner-image">
+        </div>
+        <button id="retryBtn" class="plain-button action-button" type="button">Replay</button>
+      </div>
+    </section>
+  </template>
+
+  <script src="scenarios.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

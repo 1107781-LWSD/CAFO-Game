@@ -1,0 +1,8 @@
+html {
+  background-color: #fff;
+  transition: filter 1.5s ease;
+}
+
+html.inverted-theme {
+  filter: invert(1);
+}
